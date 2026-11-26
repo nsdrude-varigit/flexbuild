@@ -450,7 +450,7 @@ repo:
 
   meta_variscite_bsp_imx:
     url: https://github.com/varigit/meta-variscite-bsp-imx.git
-    commit: 20fe60bf4ed185c4cf6204df551deaae19e236ca
+    commit: da34162054ee079f1901d80ae4ceabf841de17f6
 
   meta_variscite_sdk_common:
     url: https://github.com/varigit/meta-variscite-sdk-common.git
