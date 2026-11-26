@@ -466,7 +466,7 @@ repo:
 
   var_mii:
     url:  https://github.com/varigit/var-mii.git
-    commit: 6fba473817e5419a0c3fa661424e4b2bcc17eebd
+    commit: b66af0006e645b4da4556cfbaea8ad23fa92ced1
 
   brcm_patchram_plus:
     url:  https://github.com/varigit/brcm-patchram-plus.git
