@@ -8,6 +8,7 @@ MACHINE=""
 COMPONENTS=""
 DISTRO=""
 SDK_CONFIG_FILE="sdk-var.yml"
+BUILD_UUU=false
 
 validate_distro() {
     case "$DISTRO" in
@@ -62,7 +63,12 @@ build_system() {
     }
 
     echo "Building Recovery SD Card..."
-    bld -r "$DISTRO" -f "$SDK_CONFIG_FILE" -m "$MACHINE" create-recovery-sdcard-image
+    bld -r "$DISTRO" -f "$SDK_CONFIG_FILE" -m "$MACHINE" create-recovery-sdcard-image || return 1
+
+    if [ "$BUILD_UUU" = true ]; then
+        echo "Building UUU installer..."
+        UUU_ROOTFS_PREPARED=1 bld -r "$DISTRO" -f "$SDK_CONFIG_FILE" -m "$MACHINE" create-uuu-installer || return 1
+    fi
 
     echo "BUILD SUCCESSFUL"
     return 0
@@ -104,6 +110,7 @@ show_usage() {
     echo "  --clean     Clean the specified distribution"
     echo "  --cleanall  Clean all build environments"
     echo "  --config    Specify custom config file (default: sdk-var.yml)"
+    echo "  --uuu       Also build the UUU installer"
     echo ""
     echo "Supported Debian distributions:"
     echo "  debian:server  - Debian with server packages"
@@ -129,6 +136,10 @@ parse_arguments() {
             --config)
                 SDK_CONFIG_FILE="$2"
                 shift 2
+                ;;
+            --uuu)
+                BUILD_UUU=true
+                shift
                 ;;
             -h|--help)
                 show_usage

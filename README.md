@@ -83,6 +83,7 @@ Most used example with separate command:
  bld ml [ -r <type> ]            # compile NXP-specific eIQ AI/ML components against the library dependencies of Debian rootfs
  bld merge-apps [ -r <type> ]    # merge NXP-specific components into target Debian rootfs (Desktop by default,add '-r debian:server' for Server)
  bld create_recovery_sdcard_image # Create Variscite recovery sd card (IMAGE_SIZE=5G IMAGE_NAME=example.img)
+ bld create-uuu-installer         # Build and package the Debian eMMC image for UUU
  bld packrfs [ -r <type> ]       # pack and compress target rootfs as rootfs_xx.tar.zst (or add '-r debian:server' for Server)
  bld packapps [ -r <type> ]      # pack and compress target app components as apps_xx.tar.zst (add '-p LS' for Layerscape platforms)
  bld repo-fetch [ <component> ]  # fetch git repository of all or specified component from remote repos if not exist locally
@@ -95,6 +96,38 @@ Most used example with separate command:
  bld clean-linux                 # clean obsolete linux image
  bld list                        # list enabled machines and supported various components
  bld host-dep                    # automatically install the depended deb packages on host
+```
+
+## Variscite UUU installer
+
+To build both the recovery SD image and the UUU installer, pass `--uuu` to
+`var_build_image`.
+
+```sh
+var_build_image imx8mm-var-dart debian:desktop "uboot linux" --uuu
+```
+
+To generate the UUU installer on demand, run the command below in the Flexbuild
+container. It builds U-Boot if needed and runs the standard Flexbuild steps
+to prepare the Debian rootfs with the kernel, applications, and boot files.
+
+```sh
+bld -r debian:desktop -m imx8mm-var-dart -f sdk-var.yml create-uuu-installer
+```
+
+The command creates `var-uuu-installer-<machine>.tar.zst` under the build's
+`images/` directory. The archive contains `imx-boot`, `uuu_script`, and a raw
+disk image with one ext4 partition populated from the Debian rootfs.
+`UUU_ROOTFS_SIZE` overrides the ext4 partition size, which defaults to `7000M`.
+
+Put the board in USB serial download mode and connect its USB download port.
+Run UUU 1.5.233 or later from the extracted directory. This overwrites the
+board's eMMC.
+
+```sh
+tar --zstd -xf var-uuu-installer-imx8mm-var-dart.tar.zst
+cd uuu-installer
+uuu uuu_script
 ```
 
 ## More info
