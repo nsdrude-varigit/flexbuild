@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+
+# SPDX-License-Identifier: BSD-3-Clause
+
+set -e
+
+bootloader_path=$1
+bootloader_offset=$2
+genimage_cfg=$3
+
+image_name="var-debian-${DISTROVARIANT}-${MACHINE}.img"
+output="$FBOUTDIR/images/var-uuu-installer-${MACHINE}.tar.zst"
+rootfs_size="${UUU_ROOTFS_SIZE:-7000M}"
+distro="$DISTROTYPE:$DISTROVARIANT${DISTROVARIANTOPT:+:$DISTROVARIANTOPT}"
+build_args=(-r "$distro" -m "$MACHINE" -f "$CFGLISTYML" -j "$JOBS")
+
+if [[ "$DISTROTYPE" != debian || -z "$bootloader_path" || -z "$bootloader_offset" ||
+      "$genimage_cfg" != "$FBDIR/configs/board/common/var-imx-sd-genconfig.conf" ]]; then
+	echo "Error: UUU installer is unavailable for $MACHINE." >&2
+	exit 1
+fi
+if [[ -e "$output" || -L "$output" ]]; then
+	echo "Error: $output already exists." >&2
+	exit 1
+fi
+bootloader="$FBOUTDIR/$bootloader_path"
+if [[ ! -s "$bootloader" ]]; then
+	bld "${build_args[@]}" -b sd uboot
+fi
+if [[ ! -s "$bootloader" ]]; then
+	echo "Error: Missing bootloader $bootloader." >&2
+	exit 1
+fi
+
+if [[ "${UUU_ROOTFS_PREPARED:-0}" != 1 ]]; then
+	bld "${build_args[@]}" linux
+	bld "${build_args[@]}" rfs
+	if [[ ! -f "$RFSDIR/etc/buildinfo" ]]; then
+		echo "Error: Incomplete Debian rootfs at $RFSDIR." >&2
+		exit 1
+	fi
+	bld "${build_args[@]}" apps
+	bld "${build_args[@]}" merge-apps
+	bld "${build_args[@]}" merge-bootpart-rfs
+fi
+for input in "$RFSDIR/etc/buildinfo" "$RFSDIR/boot/Image"; do
+	if [[ ! -s "$input" ]]; then
+		echo "Error: Missing build artifact $input." >&2
+		exit 1
+	fi
+done
+
+workdir=$(mktemp -d "$FBOUTDIR/images/.uuu-installer.XXXXXX")
+trap 'rm -rf -- "$workdir"' EXIT
+mkdir "$workdir/uuu-installer"
+packaged_bootloader="$workdir/uuu-installer/imx-boot"
+cp "$bootloader" "$packaged_bootloader"
+bootloader_size=$(stat -c '%s' "$packaged_bootloader")
+
+cat > "$workdir/genimage.cfg" <<EOF
+image $image_name {
+	hdimage {
+		partition-table-type = "mbr"
+	}
+	partition bootloader {
+		in-partition-table = "no"
+		image = "imx-boot"
+		offset = $bootloader_offset
+	}
+	partition rootfs {
+		partition-type = 0x83
+		image = "rootfs.ext4"
+		offset = 8M
+	}
+}
+
+image rootfs.ext4 {
+	ext4 {
+		label = "rootfs"
+		use-mke2fs = "yes"
+	}
+	size = $rootfs_size
+}
+EOF
+genimage --rootpath "$RFSDIR" \
+	--inputpath "$workdir/uuu-installer" --outputpath "$workdir/uuu-installer" \
+	--tmppath "$workdir/genimage.tmp" --config "$workdir/genimage.cfg"
+
+cat > "$workdir/uuu-installer/uuu_script" <<EOF
+uuu_version 1.5.233
+
+SDP: boot -f imx-boot -scanlimited 0x800000
+SDPS: boot -scanterm -f imx-boot -scanlimited 0x800000
+SDPV: delay 1000
+SDPV: write -f imx-boot -skipspl -scanterm -scanlimited 0x800000
+SDPV: jump -scanlimited 0x800000
+
+FB: ucmd setenv fastboot_dev mmc
+FB: ucmd setenv mmcdev \${emmc_dev}
+FB: ucmd mmc dev \${emmc_dev}
+FB: flash -raw2sparse -no-bmap all $image_name
+FB: flash -scanterm -scanlimited 0x800000 bootloader imx-boot
+FB: done
+EOF
+tar --sparse --zstd -cf "$workdir/installer.tar.zst" -C "$workdir" \
+	uuu-installer/uuu_script uuu-installer/imx-boot "uuu-installer/$image_name"
+if ! cmp "$packaged_bootloader" <(
+	tar --zstd -xOf "$workdir/installer.tar.zst" "uuu-installer/$image_name" |
+		dd iflag=skip_bytes,count_bytes,fullblock skip="$bootloader_offset" \
+			count="$bootloader_size" status=none
+); then
+	echo "Error: The archived image does not contain imx-boot at offset $bootloader_offset." >&2
+	exit 1
+fi
+ln -T -- "$workdir/installer.tar.zst" "$output"
+echo "Created $output"
