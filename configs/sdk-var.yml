@@ -432,11 +432,11 @@ repo:
     commit: b23772347318e5e3f724e9686f271efc01512708
 
   wl18xx_firmware:
-    url: https://git.ti.com/git/wilink8-wlan/wl18xx_fw.git
+    url: https://github.com/varigit/wl18xx_fw.git
     commit: d5c271f60bb2d90b7c2b03ce792d01af2f0a8e44
 
   tibt_firmware:
-    url: https://git.ti.com/git/ti-bt/service-packs.git
+    url: https://github.com/varigit/ti-bt-service-packs.git
     commit: 3aa1d75f3c2ae77f6e4d36194e3d281b899ab149
 
 # bsp components repositories
