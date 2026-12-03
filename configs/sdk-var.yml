@@ -78,7 +78,7 @@ VARSOM: y
 # The provider-specific LINUX_VERSION_EXTENSION values make `uname -r` show
 # either "imx" or "fslc-imx".
 KERNEL_PROVIDER_DEFAULT: fslc-imx
-KERNEL_PROVIDER_IMX_COMMIT: "23158b38eedac7b8f7795d1bce5feed676b53f19"
+KERNEL_PROVIDER_IMX_COMMIT: "670e95ebb5de629567015cf458766b72ed3e03dc"
 KERNEL_PROVIDER_FSLC_COMMIT: "3540d5c167a1aac366a60a1043cbe18b8e549eae"
 # These suffixes are appended to the kernel version (CONFIG_LOCALVERSION).
 KERNEL_PROVIDER_IMX_LINUX_VERSION_EXTENSION: "-imx"
