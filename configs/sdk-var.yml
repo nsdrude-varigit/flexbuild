@@ -434,7 +434,7 @@ repo:
 
   meta_variscite_bsp_imx:
     url: https://github.com/varigit/meta-variscite-bsp-imx.git
-    commit: 20fe60bf4ed185c4cf6204df551deaae19e236ca
+    commit: 80c619d7dddb34677a3483b0341299f0c9504eb7
 
 # bsp components repositories
   freertos_variscite:
@@ -447,7 +447,7 @@ repo:
 
   meta_variscite_sdk_imx:
     url: https://github.com/varigit/meta-variscite-sdk-imx.git
-    commit: 9babc67e0be8b4458e5531ba963d2bbfc9ec315b
+    commit: ffbdd43e4cdc2d1aa9166b32b68ac7453b9cdcf6
 
 # generic component repositories
   imx_test:
