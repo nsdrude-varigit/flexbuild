@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+
+# SPDX-License-Identifier: BSD-3-Clause
+
+set -e
+
+if [[ "$DISTROTYPE" != debian || -z "$MACHINE" || "$MACHINE" == all ]]; then
+	echo "Error: Select a Debian distribution and a machine for the release package." >&2
+	exit 1
+fi
+
+images_dir="$FBOUTDIR/images"
+recovery_name="${IMAGE_NAME:-var-recovery-image-$MACHINE.img}"
+uuu_archive="$images_dir/var-uuu-installer-$MACHINE.tar.zst"
+uuu_image="var-debian-$DISTROVARIANT-$MACHINE.img"
+release_dir="$images_dir/release-packages"
+release_name="${1:-var-release-package}"
+release_name="${release_name%.tar.zst}"
+if [[ -z "$release_name" || "$release_name" == */* || "$release_name" == . || "$release_name" == .. ]]; then
+	echo "Error: Specify a release package filename without a directory." >&2
+	exit 1
+fi
+release_name+=.tar.zst
+output="$release_dir/$release_name"
+
+for artifact in "$images_dir/$recovery_name.zst" "$images_dir/$recovery_name.bmap" "$uuu_archive"; do
+	if [[ ! -s "$artifact" ]]; then
+		echo "Error: Missing release artifact $artifact." >&2
+		exit 1
+	fi
+done
+
+if [[ -e "$output" || -L "$output" ]]; then
+	echo "Error: $output already exists." >&2
+	exit 1
+fi
+
+mkdir -p "$release_dir"
+workdir=$(mktemp -d "$release_dir/.release-package.XXXXXX")
+trap 'rm -rf -- "$workdir"' EXIT
+package_dir="$workdir/var-release-package"
+mkdir -p "$package_dir/debian"
+
+ln -L -- "$images_dir/$recovery_name.zst" "$images_dir/$recovery_name.bmap" "$package_dir/"
+tar --zstd -xf "$uuu_archive" -C "$package_dir/debian" \
+	uuu-installer/imx-boot uuu-installer/uuu_script "uuu-installer/$uuu_image"
+
+tar --sparse --zstd -cf "$workdir/$release_name" -C "$workdir" var-release-package
+ln -T -- "$workdir/$release_name" "$output"
+echo "Created $output"

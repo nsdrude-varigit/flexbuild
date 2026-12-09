@@ -40,6 +40,7 @@ Most used example with separate command:
  bld merge-bootpart-rfs [ -r <type> ]    # merge boot files components into target Debian rootfs (Desktop by default,add '-r debian:server' for Server)
  bld create_recovery_sdcard_image # Create Variscite recovery sd card (IMAGE_SIZE=5G IMAGE_NAME=example.img)
  bld create-uuu-installer         # Build and package the Debian eMMC image for UUU
+ bld create-release-package [-B <name>] # Bundle the recovery SD image and UUU installer
  bld packrfs [ -r <type> ]       # pack and compress target rootfs as rootfs_xx.tar.zst (or add '-r debian:server' for Server)
  bld packapps [ -r <type> ]      # pack and compress target app components as apps_xx.tar.zst (add '-p LS' for Layerscape platforms)
  bld repo-fetch [ <component> ]  # fetch git repository of all or specified component from remote repos if not exist locally
@@ -1309,6 +1310,8 @@ case "$1" in
 	[ -z "$manifest" ] || . "$manifest"
 	exec "$FBDIR/tools/create_uuu_installer" "$COMPOSITE_IMG1_FILE_sd" \
 	    "$DISK_BOOTLOADER_OFFSET" "$GENIMAGE_CFG";;
+    create-release-package)
+	exec "$FBDIR/tools/create_release_package" "$BUILDARG";;
     host-dep)
 	check_host_dependent_pkg; exit;;
     list)

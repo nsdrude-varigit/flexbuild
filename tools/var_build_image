@@ -9,6 +9,7 @@ COMPONENTS=""
 DISTRO=""
 SDK_CONFIG_FILE="sdk-var.yml"
 BUILD_UUU=false
+RELEASE_PACKAGE_NAME=""
 
 validate_distro() {
     case "$DISTRO" in
@@ -70,6 +71,11 @@ build_system() {
         UUU_ROOTFS_PREPARED=1 bld -r "$DISTRO" -f "$SDK_CONFIG_FILE" -m "$MACHINE" create-uuu-installer || return 1
     fi
 
+    if [ -n "$RELEASE_PACKAGE_NAME" ]; then
+        echo "Creating Debian release package..."
+        bld -r "$DISTRO" -f "$SDK_CONFIG_FILE" -m "$MACHINE" -B "$RELEASE_PACKAGE_NAME" create-release-package || return 1
+    fi
+
     echo "BUILD SUCCESSFUL"
     return 0
 }
@@ -111,6 +117,7 @@ show_usage() {
     echo "  --cleanall  Clean all build environments"
     echo "  --config    Specify custom config file (default: sdk-var.yml)"
     echo "  --uuu       Also build the UUU installer"
+    echo "  --release-package <name>  Build UUU and create <name>.tar.zst"
     echo ""
     echo "Supported Debian distributions:"
     echo "  debian:server  - Debian with server packages"
@@ -141,6 +148,15 @@ parse_arguments() {
                 BUILD_UUU=true
                 shift
                 ;;
+            --release-package)
+                if [[ -z "${2:-}" || "$2" == --* ]]; then
+                    echo "Error: --release-package requires a filename." >&2
+                    return 1
+                fi
+                RELEASE_PACKAGE_NAME="$2"
+                BUILD_UUU=true
+                shift 2
+                ;;
             -h|--help)
                 show_usage
                 exit 0
@@ -164,7 +180,7 @@ parse_arguments() {
 }
 
 main() {
-    parse_arguments "$@"
+    parse_arguments "$@" || return 1
 
     if [ "$CLEANALL_MODE" = true ]; then
         if ! cleanall; then

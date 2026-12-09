@@ -130,6 +130,32 @@ cd uuu-installer
 uuu uuu_script
 ```
 
+## Debian release package
+
+To build the recovery SD image and UUU installer and package them together,
+pass the release name without the extension to `var_build_image`:
+
+```sh
+var_build_image imx8mm-var-dart debian:desktop "uboot linux" \
+    --release-package my-debian-release
+```
+
+After building the recovery SD image and UUU installer for the same machine
+and Debian variant, use `bld` to package them without rebuilding. Pass `-B`
+to set the archive name:
+
+```sh
+bld -r debian:desktop -m imx8mm-var-dart -f sdk-var.yml \
+    -B my-debian-release create-release-package
+```
+
+Both commands append `.tar.zst` and write `my-debian-release.tar.zst` under
+`build_lsdk2412/images/release-packages/`. With no `-B`, `bld` creates
+`build_lsdk2412/images/release-packages/var-release-package.tar.zst`.
+Extracting the archive creates `var-release-package/`, as in Yocto. It
+contains the recovery image and its block map, with the UUU files under
+`debian/uuu-installer/`.
+
 ## More info
 ------------
 Please refer to https://nxp.com/nxpdebian for more information about NXP Debian Linux SDK Distribution for i.MX and Layerscape.
