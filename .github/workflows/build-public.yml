@@ -201,13 +201,29 @@ jobs:
             KERNEL_PROVIDER=${{ matrix.kernel_provider }} bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml create-recovery-sdcard-image
           '
 
-      - name: Upload packaged recovery image
-        uses: actions/upload-artifact@v4
+      - name: Create UUU installer
+        run: |
+          docker exec "$CONTAINER_NAME" /bin/bash -c '
+            . setup.env || true
+            UUU_ROOTFS_PREPARED=1 KERNEL_PROVIDER=${{ matrix.kernel_provider }} bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml create-uuu-installer
+          '
+
+      - name: Create Debian release package
+        id: release-package
+        env:
+          RELEASE_PACKAGE_NAME: debian-bookworm-6.6.52_24.12-${{ matrix.machine }}-${{ matrix.rootfs }}-${{ matrix.kernel_provider }}-${{ steps.short-sha.outputs.value }}-release
+        run: |
+          docker exec --env RELEASE_PACKAGE_NAME "$CONTAINER_NAME" /bin/bash -c '
+            . setup.env || true
+            KERNEL_PROVIDER=${{ matrix.kernel_provider }} bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml \
+              -B "$RELEASE_PACKAGE_NAME" create-release-package
+          '
+          echo "filename=$RELEASE_PACKAGE_NAME.tar.zst" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Debian release package
+        uses: actions/upload-artifact@v7
         with:
-          name: debian-bookworm-6.6.52_24.12-${{ matrix.machine }}-${{ matrix.rootfs }}-${{ matrix.kernel_provider }}-${{ steps.short-sha.outputs.value }}
-          path: |
-            build_lsdk2412/images/var-recovery-image-${{ matrix.machine }}.img.zst
-            build_lsdk2412/images/var-recovery-image-${{ matrix.machine }}.img.bmap
-            build_lsdk2412/images/rootfs_lsdk2412_debian_${{ matrix.rootfs }}_arm64.tar.zst
+          path: build_lsdk2412/images/release-packages/${{ steps.release-package.outputs.filename }}
+          archive: false
           if-no-files-found: error
           retention-days: 90
